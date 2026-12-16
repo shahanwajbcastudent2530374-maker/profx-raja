@@ -32,13 +32,24 @@ function LoginForm() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
       if (error) throw error;
+
+      let target = nextPath;
+      if (!searchParams.get("next") && authData.user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", authData.user.id)
+          .single();
+        if (prof?.role === "admin") target = "/admin";
+      }
+
       toast.success("Welcome back to ProFx Raja!");
-      router.push(nextPath);
+      router.push(target);
       router.refresh();
     } catch (err) {
       toast.error(
