@@ -34,7 +34,12 @@ function LoginForm() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOtp({
         email: parsed.data.email,
-        options: { shouldCreateUser: false },
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+            nextPath
+          )}`,
+        },
       });
       if (error) throw error;
       setStep("otp");

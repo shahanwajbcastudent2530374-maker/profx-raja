@@ -44,6 +44,9 @@ function SignupForm() {
         email: parsed.data.email,
         options: {
           shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+            nextPath
+          )}`,
           data: {
             full_name: parsed.data.fullName,
             phone: parsed.data.phone,
