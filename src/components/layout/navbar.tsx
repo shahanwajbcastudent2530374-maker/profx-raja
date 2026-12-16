@@ -66,6 +66,11 @@ export function Navbar() {
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          <Link href="/login" className="hidden sm:inline-flex">
+            <Button variant="ghost" size="sm">
+              Login
+            </Button>
+          </Link>
           <Link href="/products" className="hidden sm:inline-flex">
             <Button variant="gold" size="sm">
               Explore Courses
@@ -107,14 +112,14 @@ export function Navbar() {
             );
           })}
           <div className="pt-2 border-t border-border flex flex-col gap-2">
-            <Link href="/products">
-              <Button variant="gold" className="w-full">
-                Browse Courses & Tools
+            <Link href="/login" onClick={() => setMobileOpen(false)}>
+              <Button variant="outline" className="w-full">
+                Student Login / Dashboard
               </Button>
             </Link>
-            <Link href="/contact">
-              <Button variant="outline" className="w-full">
-                Contact Support
+            <Link href="/products" onClick={() => setMobileOpen(false)}>
+              <Button variant="gold" className="w-full">
+                Browse Courses &amp; Tools
               </Button>
             </Link>
           </div>

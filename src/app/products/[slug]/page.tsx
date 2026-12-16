@@ -56,8 +56,30 @@ export default async function ProductDetailPage({
         )
       : 0;
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": product.deliveryKind === "course" ? "Course" : "Product",
+    name: product.title,
+    description: product.subtitle,
+    provider: {
+      "@type": "Organization",
+      name: "ProFx Raja",
+      sameAs: "https://www.youtube.com/@Profx_Raja",
+    },
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "INR",
+      price: product.priceInr,
+      availability: "https://schema.org/InStock",
+    },
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <Link
           href="/products"
@@ -240,13 +262,13 @@ export default async function ProductDetailPage({
                 </div>
               )}
 
-              <Link href={`/products/${product.slug}#buy-phase-2`} className="block">
+              <Link href={`/checkout/${product.slug}`} className="block">
                 <Button variant="gold" size="lg" className="w-full">
                   Buy Now • {formatINR(product.priceInr)}
                 </Button>
               </Link>
               <p className="text-[11px] text-center text-muted-foreground">
-                Secured by Razorpay (UPI, Cards, Netbanking). Checkout flow activates in Phase 2.
+                Secured by Razorpay (UPI, Cards, Netbanking, EMI) • Instant access after verification.
               </p>
             </Card>
           </div>
