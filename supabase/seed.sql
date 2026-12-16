@@ -127,3 +127,8 @@ insert into public.mentorship_availability (day_of_week, start_time_ist, end_tim
   (3, '19:00', '21:00', 45),
   (5, '19:00', '21:00', 45),
   (6, '11:00', '14:00', 45);
+
+-- 6. Promote primary owner email to admin (if already signed up)
+update public.profiles
+set role = 'admin'
+where lower(email) = 'shahanwajalam42@gmail.com';

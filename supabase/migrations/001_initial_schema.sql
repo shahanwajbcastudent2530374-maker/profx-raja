@@ -59,12 +59,16 @@ language plpgsql
 security definer
 as $$
 begin
-  insert into public.profiles (id, email, full_name, phone, policy_accepted_at)
+  insert into public.profiles (id, email, full_name, phone, role, policy_accepted_at)
   values (
     new.id,
     coalesce(new.email, ''),
     coalesce(new.raw_user_meta_data ->> 'full_name', ''),
     coalesce(new.raw_user_meta_data ->> 'phone', ''),
+    case
+      when lower(coalesce(new.email, '')) = 'shahanwajalam42@gmail.com' then 'admin'
+      else 'student'
+    end,
     case
       when (new.raw_user_meta_data ->> 'policy_accepted_at') is not null
         then (new.raw_user_meta_data ->> 'policy_accepted_at')::timestamptz
