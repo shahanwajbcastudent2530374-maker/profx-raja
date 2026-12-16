@@ -17,9 +17,37 @@ function LoginForm() {
   const nextPath = searchParams.get("next") ?? "/dashboard";
 
   const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [otp, setOtp] = React.useState("");
+  const [mode, setMode] = React.useState<"otp" | "password">("password");
   const [step, setStep] = React.useState<"email" | "otp">("email");
   const [loading, setLoading] = React.useState(false);
+
+  async function handlePasswordLogin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim() || password.length < 6) {
+      toast.error("Please enter your email and password (min 6 characters).");
+      return;
+    }
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) throw error;
+      toast.success("Welcome back to ProFx Raja!");
+      router.push(nextPath);
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Invalid email or password."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
@@ -134,7 +162,68 @@ function LoginForm() {
         <div className="flex-grow border-t border-border" />
       </div>
 
-      {step === "email" ? (
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-background p-1 border border-border">
+        <button
+          type="button"
+          onClick={() => setMode("password")}
+          className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            mode === "password"
+              ? "bg-gold text-gold-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Password
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("otp")}
+          className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            mode === "otp"
+              ? "bg-gold text-gold-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Email OTP
+        </button>
+      </div>
+
+      {mode === "password" ? (
+        <form onSubmit={handlePasswordLogin} className="space-y-4">
+          <div>
+            <label htmlFor="login-email-pw" className="block text-xs font-medium mb-1.5">
+              Registered Email *
+            </label>
+            <input
+              id="login-email-pw"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="login-pw" className="block text-xs font-medium mb-1.5">
+              Password *
+            </label>
+            <input
+              id="login-pw"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none"
+            />
+          </div>
+          <Button type="submit" variant="gold" size="lg" className="w-full" disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign In"}
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </form>
+      ) : step === "email" ? (
         <form onSubmit={handleSendOtp} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-xs font-medium mb-1.5">
