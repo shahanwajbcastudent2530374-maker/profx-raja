@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Download } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatINR } from "@/lib/utils";
@@ -6,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export default async function AdminOrdersPage() {
+async function OrdersTable() {
   let orders: Array<{
     id: string;
     order_number: string;
@@ -34,6 +35,52 @@ export default async function AdminOrdersPage() {
   }
 
   return (
+    <Card className="p-5 overflow-x-auto">
+      <table className="w-full text-left text-xs sm:text-sm">
+        <thead>
+          <tr className="border-b border-border text-muted-foreground">
+            <th className="py-2.5 pr-4">Order #</th>
+            <th className="py-2.5 pr-4">Customer</th>
+            <th className="py-2.5 pr-4">Product</th>
+            <th className="py-2.5 pr-4">Amount</th>
+            <th className="py-2.5">Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {orders.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="py-8 text-center text-muted-foreground">
+                No orders found yet.
+              </td>
+            </tr>
+          ) : (
+            orders.map((o) => (
+              <tr key={o.id}>
+                <td className="py-3 pr-4 font-mono text-xs">{o.order_number}</td>
+                <td className="py-3 pr-4">
+                  <p className="font-medium">{o.profiles?.full_name || "—"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {o.profiles?.email} • {o.profiles?.phone}
+                  </p>
+                </td>
+                <td className="py-3 pr-4">{o.products?.title ?? "—"}</td>
+                <td className="py-3 pr-4 font-mono">{formatINR(o.total_inr)}</td>
+                <td className="py-3">
+                  <Badge variant={o.status === "paid" ? "profit" : "neutral"}>
+                    {o.status.toUpperCase()}
+                  </Badge>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+export default function AdminOrdersPage() {
+  return (
     <AdminShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -53,51 +100,15 @@ export default async function AdminOrdersPage() {
           </a>
         </div>
 
-        <Card className="p-5 overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground">
-                <th className="py-2.5 pr-4">Order #</th>
-                <th className="py-2.5 pr-4">Customer</th>
-                <th className="py-2.5 pr-4">Product</th>
-                <th className="py-2.5 pr-4">Amount</th>
-                <th className="py-2.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {orders.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                    No orders found yet.
-                  </td>
-                </tr>
-              ) : (
-                orders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="py-3 pr-4 font-mono text-xs">
-                      {o.order_number}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <p className="font-medium">{o.profiles?.full_name || "—"}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {o.profiles?.email} • {o.profiles?.phone}
-                      </p>
-                    </td>
-                    <td className="py-3 pr-4">{o.products?.title ?? "—"}</td>
-                    <td className="py-3 pr-4 font-mono">
-                      {formatINR(o.total_inr)}
-                    </td>
-                    <td className="py-3">
-                      <Badge variant={o.status === "paid" ? "profit" : "neutral"}>
-                        {o.status.toUpperCase()}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </Card>
+        <Suspense
+          fallback={
+            <Card className="p-8 text-center text-sm text-muted-foreground">
+              Loading orders...
+            </Card>
+          }
+        >
+          <OrdersTable />
+        </Suspense>
       </div>
     </AdminShell>
   );
