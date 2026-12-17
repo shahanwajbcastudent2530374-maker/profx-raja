@@ -2,8 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X, ShieldCheck, ArrowRight } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Menu,
+  X,
+  ShieldCheck,
+  ArrowRight,
+  LayoutDashboard,
+  LogOut,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +26,62 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  const { data: authState } = useQuery({
+    queryKey: ["navbar-auth"],
+    queryFn: async () => {
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) return { loggedIn: false, isAdmin: false };
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single();
+        return { loggedIn: true, isAdmin: prof?.role === "admin" };
+      } catch {
+        return { loggedIn: false, isAdmin: false };
+      }
+    },
+  });
+
+  React.useEffect(() => {
+    try {
+      const supabase = createClient();
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange(() => {
+        queryClient.invalidateQueries({ queryKey: ["navbar-auth"] });
+      });
+      return () => subscription.unsubscribe();
+    } catch {
+      return undefined;
+    }
+  }, [queryClient]);
+
+  async function handleSignOut() {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      queryClient.invalidateQueries({ queryKey: ["navbar-auth"] });
+    } catch {
+      // ignore
+    }
+    setMobileOpen(false);
+    router.push("/");
+    router.refresh();
+  }
+
+  const loggedIn = Boolean(authState?.loggedIn);
+  const isAdmin = Boolean(authState?.isAdmin);
+  const portalHref = isAdmin ? "/admin" : "/dashboard";
+  const portalLabel = isAdmin ? "Admin Panel" : "Dashboard";
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
@@ -66,11 +130,34 @@ export function Navbar() {
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          <Link href="/login" className="hidden sm:inline-flex">
-            <Button variant="ghost" size="sm">
-              Login
-            </Button>
-          </Link>
+          {loggedIn ? (
+            <>
+              <Link href={portalHref} className="hidden sm:inline-flex">
+                <Button variant="outline" size="sm" className="border-gold/40 text-gold">
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  {portalLabel}
+                </Button>
+              </Link>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="hidden sm:inline-flex text-muted-foreground hover:text-loss"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={handleSignOut}
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </>
+          ) : (
+            <Link href="/login" className="hidden sm:inline-flex">
+              <Button variant="ghost" size="sm">
+                Login
+              </Button>
+            </Link>
+          )}
+
           <Link href="/products" className="hidden sm:inline-flex">
             <Button variant="gold" size="sm">
               Explore Courses
@@ -112,11 +199,30 @@ export function Navbar() {
             );
           })}
           <div className="pt-2 border-t border-border flex flex-col gap-2">
-            <Link href="/login" onClick={() => setMobileOpen(false)}>
-              <Button variant="outline" className="w-full">
-                Student Login / Dashboard
-              </Button>
-            </Link>
+            {loggedIn ? (
+              <>
+                <Link href={portalHref} onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" className="w-full border-gold/40 text-gold">
+                    {portalLabel}
+                  </Button>
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full text-loss"
+                  onClick={handleSignOut}
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <Link href="/login" onClick={() => setMobileOpen(false)}>
+                <Button variant="outline" className="w-full">
+                  Student Login
+                </Button>
+              </Link>
+            )}
             <Link href="/products" onClick={() => setMobileOpen(false)}>
               <Button variant="gold" className="w-full">
                 Browse Courses &amp; Tools
