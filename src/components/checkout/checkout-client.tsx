@@ -4,13 +4,25 @@ import * as React from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Lock, ShieldCheck, Tag } from "lucide-react";
+import {
+  CheckCircle2,
+  Copy,
+  Loader2,
+  Lock,
+  QrCode,
+  ShieldCheck,
+  Smartphone,
+  Tag,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/data/catalog";
 import { formatINR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+
+const UPI_ID = "9296345415@ptyes";
+const UPI_NAME = "Shahanwaj Alam";
 
 declare global {
   interface Window {
@@ -22,6 +34,7 @@ declare global {
 
 export function CheckoutClient({ product }: { product: Product }) {
   const router = useRouter();
+  const [paymentMethod, setPaymentMethod] = React.useState<"upi" | "razorpay">("upi");
   const [couponCode, setCouponCode] = React.useState("");
   const [appliedCoupon, setAppliedCoupon] = React.useState<{
     code: string;
@@ -29,12 +42,22 @@ export function CheckoutClient({ product }: { product: Product }) {
     totalInr: number;
   } | null>(null);
   const [tvUsername, setTvUsername] = React.useState("");
+  const [utrNumber, setUtrNumber] = React.useState("");
   const [acceptedPolicy, setAcceptedPolicy] = React.useState(false);
   const [applyingCoupon, setApplyingCoupon] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
   const finalTotal = appliedCoupon ? appliedCoupon.totalInr : product.priceInr;
   const discountInr = appliedCoupon ? appliedCoupon.discountInr : 0;
+
+  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(
+    UPI_NAME
+  )}&am=${finalTotal}&cu=INR&tn=${encodeURIComponent(`ProFx Raja - ${product.slug}`)}`;
+
+  async function handleCopyUpi() {
+    await navigator.clipboard.writeText(UPI_ID);
+    toast.success(`Copied UPI ID: ${UPI_ID}`);
+  }
 
   async function handleApplyCoupon() {
     if (!couponCode.trim()) return;
@@ -64,7 +87,55 @@ export function CheckoutClient({ product }: { product: Product }) {
     }
   }
 
-  async function handlePayNow(e: React.FormEvent) {
+  async function handleUpiSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!acceptedPolicy) {
+      toast.error("Please accept the Content Usage & Refund Policy to continue.");
+      return;
+    }
+    if (product.requiresTvUsername && !tvUsername.trim()) {
+      toast.error("Please enter your TradingView username for indicator access.");
+      return;
+    }
+    if (utrNumber.trim().length < 8) {
+      toast.error("Please enter your valid 12-digit UPI UTR / Reference number.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/checkout/upi-submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productSlug: product.slug,
+          couponCode: appliedCoupon?.code,
+          tradingviewUsername: tvUsername.trim() || undefined,
+          utrNumber: utrNumber.trim(),
+          acceptedPolicy: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) {
+          toast.error("Please sign in first to submit your payment.");
+          router.push(`/login?next=/checkout/${product.slug}`);
+          return;
+        }
+        throw new Error(data.error ?? "Could not submit UPI order.");
+      }
+
+      toast.success("UPI payment submitted! Admin will verify your UTR and unlock access.");
+      router.push("/invoices?submitted=1");
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Submission failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRazorpayPay(e: React.FormEvent) {
     e.preventDefault();
     if (!acceptedPolicy) {
       toast.error("Please accept the Content Usage & Refund Policy to continue.");
@@ -94,7 +165,7 @@ export function CheckoutClient({ product }: { product: Product }) {
           router.push(`/login?next=/checkout/${product.slug}`);
           return;
         }
-        throw new Error(data.error ?? "Could not start checkout.");
+        throw new Error(data.error ?? "Could not start Razorpay checkout.");
       }
 
       if (!window.Razorpay) {
@@ -155,7 +226,10 @@ export function CheckoutClient({ product }: { product: Product }) {
     <>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
 
-      <form onSubmit={handlePayNow} className="grid gap-8 lg:grid-cols-5">
+      <form
+        onSubmit={paymentMethod === "upi" ? handleUpiSubmit : handleRazorpayPay}
+        className="grid gap-8 lg:grid-cols-5"
+      >
         {/* Left Details */}
         <div className="lg:col-span-3 space-y-6">
           <Card className="p-6 space-y-4">
@@ -195,6 +269,94 @@ export function CheckoutClient({ product }: { product: Product }) {
               />
             </Card>
           )}
+
+          {/* Payment Method Switcher + Direct UPI QR */}
+          <Card className="p-6 space-y-5 border-gold/25">
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-background p-1 border border-border">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("upi")}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  paymentMethod === "upi"
+                    ? "bg-gold text-gold-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                UPI / QR Code (0% Fee)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("razorpay")}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  paymentMethod === "razorpay"
+                    ? "bg-gold text-gold-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Cards / Netbanking
+              </button>
+            </div>
+
+            {paymentMethod === "upi" && (
+              <div className="grid sm:grid-cols-2 gap-6 items-center">
+                <div className="flex flex-col items-center space-y-3 rounded-2xl border border-border bg-background p-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/upi-qr.jpg"
+                    alt="ProFx Raja Paytm UPI QR Code"
+                    className="w-48 h-auto rounded-xl border border-border object-contain"
+                  />
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-mono font-semibold text-gold">{UPI_ID}</span>
+                    <button
+                      type="button"
+                      onClick={handleCopyUpi}
+                      className="rounded-md border border-border p-1 hover:border-gold cursor-pointer"
+                      aria-label="Copy UPI ID"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <a href={upiDeepLink} className="w-full sm:hidden">
+                    <Button type="button" variant="outline" size="sm" className="w-full border-gold/40 text-gold">
+                      <Smartphone className="h-3.5 w-3.5" />
+                      Open UPI App ({formatINR(finalTotal)})
+                    </Button>
+                  </a>
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+                    2-Step Instant UPI Payment
+                  </h3>
+                  <ol className="space-y-1.5 text-xs text-muted-foreground list-decimal pl-4">
+                    <li>
+                      Scan the QR (or pay <strong className="text-foreground">{formatINR(finalTotal)}</strong> to{" "}
+                      <span className="font-mono text-gold">{UPI_ID}</span>).
+                    </li>
+                    <li>Enter your 12-digit UTR / Ref Number below.</li>
+                    <li>Admin verifies &amp; unlocks your course/indicator access!</li>
+                  </ol>
+                  <div>
+                    <label htmlFor="utr-num" className="block text-xs font-medium mb-1">
+                      12-Digit UPI UTR / Ref Number *
+                    </label>
+                    <input
+                      id="utr-num"
+                      type="text"
+                      required
+                      value={utrNumber}
+                      onChange={(e) => setUtrNumber(e.target.value)}
+                      placeholder="e.g. 435123456789"
+                      className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm font-mono focus:border-gold focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </Card>
 
           <Card className="p-6 space-y-4">
             <label className="flex items-start gap-3 text-xs text-muted-foreground cursor-pointer">
@@ -277,6 +439,11 @@ export function CheckoutClient({ product }: { product: Product }) {
             <Button type="submit" variant="gold" size="lg" className="w-full" disabled={submitting}>
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
+              ) : paymentMethod === "upi" ? (
+                <>
+                  <QrCode className="h-4 w-4" />
+                  Submit UPI Payment ({formatINR(finalTotal)})
+                </>
               ) : (
                 <>
                   <Lock className="h-4 w-4" />
@@ -287,7 +454,11 @@ export function CheckoutClient({ product }: { product: Product }) {
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5 text-profit" />
-              <span>UPI • Cards • Netbanking • EMI • Server-Verified</span>
+              <span>
+                {paymentMethod === "upi"
+                  ? "Direct UPI • Zero Fee • Admin Verified"
+                  : "UPI • Cards • Netbanking • Server-Verified"}
+              </span>
             </div>
           </Card>
         </div>

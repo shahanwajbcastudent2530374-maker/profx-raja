@@ -6,6 +6,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { OrderActions } from "@/components/admin/order-actions";
 
 async function OrdersTable() {
   let orders: Array<{
@@ -14,6 +15,7 @@ async function OrdersTable() {
     total_inr: number;
     status: string;
     tradingview_username: string | null;
+    razorpay_payment_id: string | null;
     created_at: string;
     profiles: { full_name: string; email: string; phone: string } | null;
     products: { title: string } | null;
@@ -27,7 +29,7 @@ async function OrdersTable() {
     const { data } = await admin
       .from("orders")
       .select(
-        "id, order_number, total_inr, status, tradingview_username, created_at, profiles(full_name, email, phone), products(title)"
+        "id, order_number, total_inr, status, tradingview_username, razorpay_payment_id, created_at, profiles(full_name, email, phone), products(title)"
       )
       .order("created_at", { ascending: false })
       .limit(50);
@@ -39,24 +41,32 @@ async function OrdersTable() {
       <table className="w-full text-left text-xs sm:text-sm">
         <thead>
           <tr className="border-b border-border text-muted-foreground">
-            <th className="py-2.5 pr-4">Order #</th>
+            <th className="py-2.5 pr-4">Order / UTR</th>
             <th className="py-2.5 pr-4">Customer</th>
             <th className="py-2.5 pr-4">Product</th>
             <th className="py-2.5 pr-4">Amount</th>
-            <th className="py-2.5">Status</th>
+            <th className="py-2.5 pr-4">Status</th>
+            <th className="py-2.5">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {orders.length === 0 ? (
             <tr>
-              <td colSpan={5} className="py-8 text-center text-muted-foreground">
+              <td colSpan={6} className="py-8 text-center text-muted-foreground">
                 No orders found yet.
               </td>
             </tr>
           ) : (
             orders.map((o) => (
               <tr key={o.id}>
-                <td className="py-3 pr-4 font-mono text-xs">{o.order_number}</td>
+                <td className="py-3 pr-4 font-mono text-xs">
+                  <div>{o.order_number}</div>
+                  {o.razorpay_payment_id && (
+                    <div className="text-[11px] text-gold">
+                      {o.razorpay_payment_id}
+                    </div>
+                  )}
+                </td>
                 <td className="py-3 pr-4">
                   <p className="font-medium">{o.profiles?.full_name || "—"}</p>
                   <p className="text-xs text-muted-foreground">
@@ -65,10 +75,21 @@ async function OrdersTable() {
                 </td>
                 <td className="py-3 pr-4">{o.products?.title ?? "—"}</td>
                 <td className="py-3 pr-4 font-mono">{formatINR(o.total_inr)}</td>
-                <td className="py-3">
-                  <Badge variant={o.status === "paid" ? "profit" : "neutral"}>
+                <td className="py-3 pr-4">
+                  <Badge
+                    variant={
+                      o.status === "paid"
+                        ? "profit"
+                        : o.status === "pending"
+                        ? "gold"
+                        : "neutral"
+                    }
+                  >
                     {o.status.toUpperCase()}
                   </Badge>
+                </td>
+                <td className="py-3">
+                  <OrderActions orderId={o.id} status={o.status} />
                 </td>
               </tr>
             ))
