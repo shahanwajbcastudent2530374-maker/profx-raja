@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export function StickyMobileCTA({
-  href = "/products/profx-complete-trader-bundle",
+  href = "/checkout/profx-complete-trader-bundle",
   label = "Enroll • ₹5,999",
   sublabel = "Complete Trader Bundle",
 }: {
@@ -19,14 +19,19 @@ export function StickyMobileCTA({
             {sublabel}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            UPI • Cards • Instant Access
+            UPI / QR • Instant Access
           </p>
         </div>
-        <Link href={href} className="shrink-0">
-          <Button variant="gold" size="sm">
-            {label}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
+        <Link
+          href={href}
+          className={buttonVariants({
+            variant: "gold",
+            size: "sm",
+            className: "shrink-0",
+          })}
+        >
+          {label}
+          <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     </div>

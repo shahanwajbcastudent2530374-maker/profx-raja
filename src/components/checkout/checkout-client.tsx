@@ -228,7 +228,7 @@ export function CheckoutClient({ product }: { product: Product }) {
         className="grid gap-8 lg:grid-cols-5"
       >
         {/* Left Details */}
-        <div className="lg:col-span-3 space-y-6">
+        <div className="lg:col-span-3 min-w-0 space-y-6">
           <Card className="p-6 space-y-4">
             <div className="flex items-center justify-between">
               <Badge variant="gold">{product.typeName}</Badge>
@@ -407,7 +407,7 @@ export function CheckoutClient({ product }: { product: Product }) {
         </div>
 
         {/* Right Order Summary */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
           <Card className="sticky top-24 p-6 space-y-5 border-gold/30">
             <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">
               Order Summary

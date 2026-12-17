@@ -15,7 +15,7 @@ import {
 import { PRODUCTS } from "@/data/catalog";
 import { formatINR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FAQAccordion } from "@/components/marketing/faq-accordion";
 import { StickyMobileCTA } from "@/components/marketing/sticky-mobile-cta";
@@ -91,7 +91,7 @@ export default async function ProductDetailPage({
 
         <div className="grid gap-10 lg:grid-cols-3">
           {/* Left Main Content */}
-          <div className="lg:col-span-2 space-y-10">
+          <div className="lg:col-span-2 min-w-0 space-y-10">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-4">
                 <Badge variant="gold">{product.typeName}</Badge>
@@ -226,7 +226,7 @@ export default async function ProductDetailPage({
           </div>
 
           {/* Right Sticky Purchase Card */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 min-w-0">
             <Card className="sticky top-24 p-6 space-y-6 border-gold/30 shadow-lg shadow-gold/5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -262,13 +262,18 @@ export default async function ProductDetailPage({
                 </div>
               )}
 
-              <Link href={`/checkout/${product.slug}`} className="block">
-                <Button variant="gold" size="lg" className="w-full">
-                  Buy Now • {formatINR(product.priceInr)}
-                </Button>
+              <Link
+                href={`/checkout/${product.slug}`}
+                className={buttonVariants({
+                  variant: "gold",
+                  size: "lg",
+                  className: "w-full",
+                })}
+              >
+                Buy Now • {formatINR(product.priceInr)}
               </Link>
               <p className="text-[11px] text-center text-muted-foreground">
-                Secured by Razorpay (UPI, Cards, Netbanking, EMI) • Instant access after verification.
+                Direct UPI / QR (0% Fee) or Razorpay • Instant access after verification.
               </p>
             </Card>
           </div>
@@ -276,7 +281,7 @@ export default async function ProductDetailPage({
       </section>
 
       <StickyMobileCTA
-        href={`/products/${product.slug}`}
+        href={`/checkout/${product.slug}`}
         label={`Buy • ${formatINR(product.priceInr)}`}
         sublabel={product.title}
       />
