@@ -341,6 +341,36 @@ export const PRODUCTS: Product[] = [
       { q: "Is this a one-time payment?", a: "Yes, one-time payment. Course & Playbook are lifetime access; TradingView indicator includes 1-year access." },
     ],
   },
+  {
+    id: "prod-test-1rs",
+    slug: "test-study-material-1rs",
+    typeSlug: "trading-strategies",
+    typeName: "Trading Strategy",
+    deliveryKind: "strategy_bundle",
+    title: "ProFx Study Material Pack (₹1 Test)",
+    subtitle:
+      "Complete PDF Study Material Bundle — ₹1 live UPI & UTR verification test.",
+    description:
+      "Protected study material PDF unlocked immediately after Admin verifies your ₹1 UPI UTR.",
+    priceInr: 1,
+    compareAtPriceInr: 499,
+    badge: "₹1 Test",
+    isFeatured: true,
+    language: "Hindi + English",
+    level: "All Levels",
+    durationLabel: "PDF Study Material",
+    outcomes: [
+      "Test ₹1 UPI QR payment & UTR submission",
+      "Test Admin Approve & Unlock flow",
+      "Download protected PDF via secure link",
+    ],
+    includes: [
+      "Protected Study Material PDF (23.8 MB)",
+      "Instant access after UTR verification",
+    ],
+    reviews: [],
+    faqs: [],
+  },
 ];
 
 export const TESTIMONIALS = [

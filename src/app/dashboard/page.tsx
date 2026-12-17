@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, KeyRound, PlayCircle, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, Download, KeyRound, PlayCircle, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,12 @@ async function DashboardContent() {
   let entitlements: Array<{
     id: string;
     status: string;
-    products: { slug: string; title: string; duration_label: string } | null;
+    products: {
+      slug: string;
+      title: string;
+      duration_label: string;
+      metadata: { pdf_path?: string } | null;
+    } | null;
   }> = [];
   let indicatorRequests: Array<{
     id: string;
@@ -35,7 +40,7 @@ async function DashboardContent() {
       userEmail = user.email ?? "";
       const { data: ent } = await supabase
         .from("user_entitlements")
-        .select("id, status, products(slug, title, duration_label)")
+        .select("id, status, products(slug, title, duration_label, metadata)")
         .eq("user_id", user.id)
         .eq("status", "active");
       entitlements = (ent as unknown as typeof entitlements) ?? [];
@@ -106,12 +111,24 @@ async function DashboardContent() {
                     {item.products?.duration_label}
                   </p>
                 </div>
-                <Link href={`/learn/${item.products?.slug ?? "smc-ict-mastery-xauusd"}/l-1`}>
-                  <Button variant="gold" size="sm" className="w-full">
-                    <PlayCircle className="h-4 w-4" />
-                    Continue Learning
-                  </Button>
-                </Link>
+                {item.products?.metadata?.pdf_path ? (
+                  <a
+                    href={`/api/files/download/${item.products.slug}`}
+                    className="block"
+                  >
+                    <Button variant="gold" size="sm" className="w-full">
+                      <Download className="h-4 w-4" />
+                      Download Study Material (PDF)
+                    </Button>
+                  </a>
+                ) : (
+                  <Link href={`/learn/${item.products?.slug ?? "smc-ict-mastery-xauusd"}/l-1`}>
+                    <Button variant="gold" size="sm" className="w-full">
+                      <PlayCircle className="h-4 w-4" />
+                      Continue Learning
+                    </Button>
+                  </Link>
+                )}
               </Card>
             ))}
           </div>
