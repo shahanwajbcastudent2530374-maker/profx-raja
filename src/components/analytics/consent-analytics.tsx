@@ -65,7 +65,7 @@ export function ConsentAnalytics() {
         <div
           role="dialog"
           aria-label="Analytics consent"
-          className="fixed bottom-16 md:bottom-4 right-4 left-4 md:left-auto md:max-w-md z-50 glass-panel rounded-2xl p-4 border border-gold/30 shadow-xl"
+          className="fixed bottom-16 md:bottom-4 right-4 left-4 md:left-auto md:max-w-sm z-40 glass-panel rounded-2xl p-3.5 border border-gold/30 shadow-xl"
         >
           <p className="text-xs text-muted-foreground leading-relaxed">
             We use essential cookies for authentication and optional analytics to improve{" "}

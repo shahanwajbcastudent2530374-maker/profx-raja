@@ -7,11 +7,11 @@ import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Copy,
+  Download,
   Loader2,
   Lock,
   QrCode,
   ShieldCheck,
-  Smartphone,
   Tag,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -319,12 +319,28 @@ export function CheckoutClient({ product }: { product: Product }) {
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <a href={upiDeepLink} className="w-full sm:hidden">
-                    <Button type="button" variant="outline" size="sm" className="w-full border-gold/40 text-gold">
-                      <Smartphone className="h-3.5 w-3.5" />
-                      Open UPI App ({formatINR(finalTotal)})
+                  <div className="flex flex-col sm:hidden gap-2 w-full">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCopyUpi}
+                      className="w-full border-gold/40 text-gold"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy UPI ID ({UPI_ID})
                     </Button>
-                  </a>
+                    <a
+                      href="/images/upi-qr.jpg"
+                      download="ProFx-Raja-UPI-QR.jpg"
+                      className="w-full"
+                    >
+                      <Button type="button" variant="ghost" size="sm" className="w-full">
+                        <Download className="h-3.5 w-3.5" />
+                        Save QR to Scan in GPay / Paytm
+                      </Button>
+                    </a>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
